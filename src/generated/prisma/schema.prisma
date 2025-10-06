@@ -1,0 +1,125 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               Int           @id @default(autoincrement())
+  email            String        @unique
+  password         String // Hashed with bcrypt 
+  role             String        @default("user") // 'user' | 'admin' 
+  createdAt        DateTime      @default(now())
+  organization     Organization?
+  resetToken       String? // Pour réinitialisation mot de passe
+  resetTokenExpiry DateTime? // Expiration du token
+}
+
+model Organization {
+  id                   Int       @id @default(autoincrement())
+  userId               Int       @unique
+  user                 User      @relation(fields: [userId], references: [id])
+  name                 String
+  location             String?
+  type                 String // 'OC' | 'OSC' | 'Other' 
+  otherTypeDescription String?
+  isIndigenous         Boolean   @default(false)
+  isWomenGroup         Boolean   @default(false)
+  isYouthGroup         Boolean   @default(false)
+  isDisabledGroup      Boolean   @default(false)
+  yearsExistence       Int?
+  objectiveActivities  String?
+  structureGovernance  String?
+  legalStatus          String?
+  previousExperience   String?
+  pmfParticipation     Boolean   @default(false)
+  pmfEngagementDesc    String?
+  projects             Project[]
+}
+
+model Project {
+  id                   Int           @id @default(autoincrement())
+  organizationId       Int
+  organization         Organization  @relation(fields: [organizationId], references: [id])
+  strategicInitiative  String?
+  interventionDomain   String?
+  secondaryInitiatives Json?
+  secondaryDomains     Json?
+  durationMonths       Int?
+  fundingRequested     Float?        @db.Double
+  summary              String?
+  justification        String?
+  objectives           Json?
+  outcomes             Json?
+  activities           Json?
+  implementationPlan   String?
+  stakeholders         String?
+  inclusionDetails     String?
+  impactSustainability String?
+  innovation           String?
+  knowledgeManagement  String?
+  status               String        @default("draft") // 'draft' | 'submitted' | 'under_review' | 'approved' | 'rejected' 
+  meritScore           Int           @default(0)
+  submittedAt          DateTime?
+  risks                Risk[]
+  budgets              Budget[]
+  cofinancings         Cofinancing[]
+  attachments          Attachment[]
+  annexes              Annex[]
+}
+
+model Risk {
+  id          Int     @id @default(autoincrement())
+  projectId   Int
+  project     Project @relation(fields: [projectId], references: [id])
+  description String?
+  mitigation  String?
+  riskType    String? // 'internal' | 'external' 
+}
+
+model Budget {
+  id          Int     @id @default(autoincrement())
+  projectId   Int
+  project     Project @relation(fields: [projectId], references: [id])
+  category    String?
+  amountLocal Float?  @db.Double
+  amountUsd   Float?  @db.Double
+  period      String?
+}
+
+model Cofinancing {
+  id        Int     @id @default(autoincrement())
+  projectId Int
+  project   Project @relation(fields: [projectId], references: [id])
+  source    String?
+  nature    String?
+  amount    Float?  @db.Double
+}
+
+model Attachment {
+  id         Int      @id @default(autoincrement())
+  projectId  Int
+  project    Project  @relation(fields: [projectId], references: [id])
+  fileName   String?
+  filePath   String? // URL to cloud storage (e.g., S3) 
+  type       String? // 'legal_doc' | 'endorsement' | 'funding_commitment' | 'community_support' | 'other' 
+  uploadedAt DateTime @default(now())
+}
+
+model Annex {
+  id        Int     @id @default(autoincrement())
+  projectId Int
+  project   Project @relation(fields: [projectId], references: [id])
+  annexType String // 'indicators' | 'beneficiary_questionnaire' | 'social_env_risks' 
+  content   Json?
+}
